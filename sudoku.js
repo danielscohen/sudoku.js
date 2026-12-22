@@ -224,6 +224,115 @@
         return false;
     };
 
+    sudoku.solve_with_steps = function(board){
+        /* Return {solution, steps} for a solvable board, or false when there is
+        no solution. Validation and the minimum-givens rule match solve().
+        Each step places one digit in an originally empty square.
+        */
+        var solution = sudoku.solve(board);
+        if(!solution){
+            return false;
+        }
+
+        var current = board.split("");
+        var steps = [];
+        function square_index(square){
+            return (ROWS.indexOf(square[0]) * 9) +
+                (parseInt(square[1], 10) - 1);
+        }
+        while(current.join("") !== solution){
+            var options = {};
+            var chosen = null;
+            var technique = null;
+            var explanation = null;
+
+            // Candidates here come from visible placements, so a "single"
+            // always has the stated reason on the board at this step.
+            for(var i = 0; i < NR_SQUARES; ++i){
+                if(current[i] !== sudoku.BLANK_CHAR){
+                    continue;
+                }
+                var square = SQUARES[i];
+                var peers = SQUARE_PEERS_MAP[square];
+                var possible = "";
+                for(var d = 0; d < sudoku.DIGITS.length; ++d){
+                    var digit = sudoku.DIGITS[d];
+                    var allowed = true;
+                    for(var p = 0; p < peers.length; ++p){
+                        if(current[square_index(peers[p])] === digit){
+                            allowed = false;
+                            break;
+                        }
+                    }
+                    if(allowed){
+                        possible += digit;
+                    }
+                }
+                options[square] = possible;
+                if(possible.length === 1 && chosen === null){
+                    chosen = i;
+                    technique = "naked single";
+                    explanation = square + " can only be " + possible +
+                        ": every other digit is already in its row, column, or box.";
+                }
+            }
+
+            // A digit with only one available square in a row, column, or box.
+            if(chosen === null){
+                for(var u = 0; u < UNITS.length && chosen === null; ++u){
+                    var unit = UNITS[u];
+                    for(var d = 0; d < sudoku.DIGITS.length && chosen === null; ++d){
+                        var digit = sudoku.DIGITS[d];
+                        var places = [];
+                        for(var s = 0; s < unit.length; ++s){
+                            if(options[unit[s]] && options[unit[s]].indexOf(digit) !== -1){
+                                places.push(unit[s]);
+                            }
+                        }
+                        if(places.length === 1){
+                            var target = places[0];
+                            chosen = square_index(target);
+                            technique = "hidden single";
+                            var unit_name = u < 9 ? "row " + ROWS[u] :
+                                u < 18 ? "column " + COLS[u - 9] :
+                                "box " + (u - 17);
+                            explanation = target + " must be " + digit +
+                                ": it is the only available square for " + digit +
+                                " in " + unit_name + ".";
+                        }
+                    }
+                }
+            }
+
+            // When logic above stops, use the solved branch as a trial. The
+            // explanation does not present this choice as a forced placement.
+            if(chosen === null){
+                for(var i = 0; i < NR_SQUARES; ++i){
+                    if(current[i] === sudoku.BLANK_CHAR &&
+                            (chosen === null || options[SQUARES[i]].length <
+                            options[SQUARES[chosen]].length)){
+                        chosen = i;
+                    }
+                }
+                technique = "trial";
+                explanation = "No single is available. Try " + solution[chosen] +
+                    " at " + SQUARES[chosen] + " (candidates: " +
+                    options[SQUARES[chosen]].split("").join(", ") +
+                    "); this choice leads to a solution.";
+            }
+
+            var value = solution[chosen];
+            current[chosen] = value;
+            steps.push({
+                square: SQUARES[chosen],
+                value: value,
+                technique: technique,
+                explanation: explanation
+            });
+        }
+        return {solution: solution, steps: steps};
+    };
+
     sudoku.get_candidates = function(board){
         /* Return all possible candidatees for each square as a grid of 
         candidates, returnning `false` if a contradiction is encountered.

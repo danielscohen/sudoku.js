@@ -160,6 +160,10 @@ var init_controls = function(){
         e.preventDefault();
         solve_puzzle(get_tab());
     });
+    $(SOLVER_CONTROLS_SEL + " #show-steps").click(function(e){
+        e.preventDefault();
+        show_steps(get_tab());
+    });
     
     $(SOLVER_CONTROLS_SEL + " #get-candidates").click(function(e){
         /* Get candidates for the current puzzle
@@ -183,6 +187,7 @@ var solve_puzzle = function(puzzle){
     
     // Solve only if it's a valid puzzle
     if(typeof boards[puzzle] !== "undefined"){
+        $("#solution-steps").addClass("hidden");
         display_puzzle(boards[puzzle], true);
         
         var error = false;
@@ -207,12 +212,43 @@ var solve_puzzle = function(puzzle){
     }
 };
 
+var show_steps = function(puzzle){
+    if(typeof boards[puzzle] === "undefined" || boards[puzzle] === null){
+        return;
+    }
+    var result = false;
+    try{
+        result = sudoku.solve_with_steps(
+            sudoku.board_grid_to_string(boards[puzzle]));
+    } catch(e) {
+        result = false;
+    }
+    if(!result){
+        $("#solution-steps").addClass("hidden");
+        $(MESSAGE_SEL + " #text").text("Unable to show solution steps. Check puzzle and try again.");
+        $(MESSAGE_SEL).show();
+        return;
+    }
+
+    var $list = $("#solution-steps-list").empty();
+    if(result.steps.length === 0){
+        $list.append($("<li/>").text("The puzzle is already solved."));
+    } else {
+        for(var i = 0; i < result.steps.length; ++i){
+            $list.append($("<li/>").text(result.steps[i].explanation));
+        }
+    }
+    $(MESSAGE_SEL).hide();
+    $("#solution-steps").removeClass("hidden");
+};
+
 var get_candidates = function(puzzle){
     /* Get the candidates for the specified puzzle and show it
     */
     
     // Get candidates only if it's a valid puzzle
     if(typeof boards[puzzle] !== "undefined"){
+        $("#solution-steps").addClass("hidden");
         display_puzzle(boards[puzzle], true);
         
         var error = false;
@@ -247,6 +283,7 @@ var show_puzzle = function(puzzle, refresh){
     
     // default refresh to false
     refresh = refresh || false;
+    $("#solution-steps").addClass("hidden");
     
     // If not a valid puzzle, default -> "easy"
     if(typeof boards[puzzle] === "undefined"){
