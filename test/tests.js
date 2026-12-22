@@ -157,6 +157,51 @@ test("Solve", function(){
     throws(function(){sudoku.solve(puz_invalid_chars)}, "Invalid characters");
 });
 
+test("Solve with explained steps", function(){
+    var puzzle = ".17..69..356194.2..89..71.6.65...273872563419.43...685521......798..53..634...59.";
+    var expected = "217386954356194728489257136165948273872563419943712685521439867798625341634871592";
+    var result = sudoku.solve_with_steps(puzzle);
+    equal(result.solution, expected, "Returns the regular solution");
+    equal(result.steps.length, puzzle.split(".").length - 1,
+        "One placement for each blank");
+
+    var replay = puzzle.split("");
+    var techniques = {};
+    for(var i = 0; i < result.steps.length; ++i){
+        var step = result.steps[i];
+        var index = ("ABCDEFGHI".indexOf(step.square[0]) * 9) +
+            (parseInt(step.square[1], 10) - 1);
+        equal(replay[index], ".", "Step fills an empty square");
+        equal(step.value, expected[index], "Step places the solution digit");
+        ok(step.technique === "naked single" ||
+            step.technique === "hidden single" || step.technique === "trial",
+            "Step names its technique");
+        ok(step.explanation.indexOf(step.square) !== -1 &&
+            step.explanation.indexOf(step.value) !== -1,
+            "Explanation identifies its square and digit");
+        techniques[step.technique] = true;
+        replay[index] = step.value;
+    }
+    ok(techniques["naked single"], "Includes a forced square placement");
+    ok(techniques["hidden single"], "Includes a forced unit placement");
+    ok(techniques.trial, "Labels a search choice as a trial");
+    equal(replay.join(""), expected, "Steps replay to the solution");
+    equal(sudoku.solve(puzzle), expected, "Existing solve result is unchanged");
+    deepEqual(sudoku.solve_with_steps(expected), {solution: expected, steps: []},
+        "A completed board has no steps");
+});
+
+test("Solve with steps handles invalid and unsolvable boards", function(){
+    var unsolvable = "5168497323.46.2...5.97...65135.6.9.7472591..696837."+
+        ".5.253186.746842.75..791.5.6.8";
+    equal(sudoku.solve_with_steps(unsolvable), false,
+        "Returns false for a board without a solution");
+    throws(function(){sudoku.solve_with_steps("invalid");},
+        "Rejects an invalid board");
+    throws(function(){sudoku.solve_with_steps(sudoku.BLANK_BOARD);},
+        "Keeps the minimum givens rule");
+});
+
 test("Get candidates map", function(){
     var puz = 
         "4.....8.5.3..........7......2.....6.....8.4......1.......6.3.7.5..2.."+

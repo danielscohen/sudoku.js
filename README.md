@@ -94,6 +94,31 @@ Solve a Sudoku puzzle given a Sudoku puzzle represented as a string, e.g.,
 "217386954356194728489257136165948273872563419943712685521439867798625341634871592"
 ```
 
+### Show solution steps
+
+`sudoku.solve_with_steps(board)` accepts the same board string and validation
+rules as `sudoku.solve(board)`. It returns `{solution, steps}` for a solvable
+board, or `false` when no solution exists. Each step places one digit in an
+originally empty square, in order, so applying the steps to the input board
+reproduces `solution`.
+
+```javascript
+var result = sudoku.solve_with_steps(
+    ".17..69..356194.2..89..71.6.65...273872563419.43...685521......798..53..634...59."
+);
+var first = result.steps[0];
+// {square: "A1", value: "2", technique: "trial",
+//  explanation: "No single is available. Try 2 at A1 (candidates: 2, 4); this choice leads to a solution."}
+```
+
+Squares use row letters `A` through `I` and column numbers `1` through `9`.
+The technique is `naked single` when only one digit fits a square,
+`hidden single` when a digit fits in only one square of a row, column, or box, or
+`trial` when those rules cannot advance the board. A trial explanation labels
+the candidate as a choice on a branch that reaches a solution. For boards with
+multiple solutions, the steps describe the solution selected by `solve`.
+The demo's **Show Steps** button displays the ordered explanations.
+
 
 Board string ↔ grid
 --------------------------------------------------------------------------------

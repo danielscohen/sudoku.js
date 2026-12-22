@@ -62,6 +62,7 @@
                     <a href="https://github.com/robatron/sudoku.js#solve-a-sudoku-puzzle">
                     Solving</a> a Sudoku
                 </li>
+                <li>Showing an ordered outline of solution steps</li>
                 <li>
                     Finding the
                     <a href="https://github.com/robatron/sudoku.js#get-candidates">
@@ -152,11 +153,19 @@
                         data-placement="bottom">
                     Solve!
                 </button>
+                <button id="show-steps" class="btn" type="button"
+                        title="Show the placements that solve this puzzle">
+                    Show Steps
+                </button>
                 <button id="get-candidates" class="btn pull-right" rel="tooltip" 
                         title="Show all possible values for each empty square" 
                         data-placement="bottom">
                     Show Candidates
                 </button>
+            </div>
+            <div id="solution-steps" class="hidden">
+                <h2>Solution steps</h2>
+                <ol id="solution-steps-list"></ol>
             </div>
             
             
